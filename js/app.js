@@ -68,6 +68,11 @@
     setTimeout(() => PlotManager.resizeAll(), 350);
   });
 
+  document.getElementById('expand-sidebar').addEventListener('click', () => {
+    document.getElementById('sidebar').classList.remove('collapsed');
+    setTimeout(() => PlotManager.resizeAll(), 350);
+  });
+
   // ── Add Buttons ──
   document.querySelectorAll('.btn-add').forEach(btn => {
     btn.addEventListener('click', e => {
@@ -1383,6 +1388,28 @@
   document.getElementById('load-lorenz').addEventListener('click', () => {
     $plotGrid.innerHTML = '';
     loadLorenzExample();
+
+    const lorenzPlot = {
+      id: uid(),
+      name: 'Lorenz Attractor',
+      type: '3d',
+      variables: [
+        { name: 'x', scale: 1 },
+        { name: 'y', scale: 1 },
+        { name: 'z', scale: 1 }
+      ],
+      traces: state.initialConditions.map(ic => ic.id),
+      showFullTrace: true,
+      showFadingTrace: false,
+      traceLength: 200,
+      tab: 'main'
+    };
+    state.tdPlots.push(lorenzPlot);
+    state.plotTabAssignment[lorenzPlot.id] = 'main';
+    renderTDPlots();
+    createPlotContainer(lorenzPlot);
+
+    solve();
   });
 
 })();
