@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dynamics Playground</title>
+  <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/12.2.1/math.min.js"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Sidebar -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <h1>Dynamics Playground</h1>
+        <button id="toggle-sidebar" class="btn-icon" title="Collapse sidebar">&#x25C0;</button>
+      </div>
+
+      <!-- Variables Panel -->
+      <div class="panel" data-panel="variables">
+        <div class="panel-header" data-toggle="variables">
+          <span class="panel-arrow">&#9660;</span>
+          <h2>State Variables</h2>
+          <button class="btn-add" data-add="variable" title="Add variable">+</button>
+        </div>
+        <div class="panel-body" id="variables-list"></div>
+      </div>
+
+      <!-- Constants Panel -->
+      <div class="panel" data-panel="constants">
+        <div class="panel-header" data-toggle="constants">
+          <span class="panel-arrow">&#9660;</span>
+          <h2>Constants</h2>
+          <button class="btn-add" data-add="constant" title="Add constant">+</button>
+        </div>
+        <div class="panel-body" id="constants-list"></div>
+      </div>
+
+      <!-- Equations Panel -->
+      <div class="panel" data-panel="equations">
+        <div class="panel-header" data-toggle="equations">
+          <span class="panel-arrow">&#9660;</span>
+          <h2>Equations</h2>
+          <button class="btn-add" data-add="equation" title="Add equation">+</button>
+        </div>
+        <div class="panel-body" id="equations-list"></div>
+      </div>
+
+      <!-- Initial Conditions Panel -->
+      <div class="panel" data-panel="ics">
+        <div class="panel-header" data-toggle="ics">
+          <span class="panel-arrow">&#9660;</span>
+          <h2>Initial Conditions</h2>
+          <button class="btn-add" data-add="ic" title="Add initial condition set">+</button>
+        </div>
+        <div class="panel-body" id="ics-list"></div>
+      </div>
+
+      <!-- Simulation Settings -->
+      <div class="panel" data-panel="simulation">
+        <div class="panel-header" data-toggle="simulation">
+          <span class="panel-arrow">&#9660;</span>
+          <h2>Simulation</h2>
+        </div>
+        <div class="panel-body" id="sim-settings">
+          <div class="form-row">
+            <label>t<sub>start</sub></label>
+            <input type="number" id="t-start" value="0" step="0.1">
+          </div>
+          <div class="form-row">
+            <label>t<sub>end</sub></label>
+            <input type="number" id="t-end" value="50" step="1">
+          </div>
+          <div class="form-row">
+            <label>dt</label>
+            <input type="number" id="dt" value="0.01" step="0.001" min="0.0001">
+          </div>
+          <button id="btn-solve" class="btn-primary">Solve</button>
+          <div id="solve-status"></div>
+        </div>
+      </div>
+
+      <!-- Time-Dependent Plots Panel -->
+      <div class="panel" data-panel="td-plots">
+        <div class="panel-header" data-toggle="td-plots">
+          <span class="panel-arrow">&#9660;</span>
+          <h2>Time-Dependent Plots</h2>
+          <button class="btn-add" data-add="td-plot" title="Add plot">+</button>
+        </div>
+        <div class="panel-body" id="td-plots-list"></div>
+      </div>
+
+      <!-- Time-Independent Plots Panel -->
+      <div class="panel" data-panel="ti-plots">
+        <div class="panel-header" data-toggle="ti-plots">
+          <span class="panel-arrow">&#9660;</span>
+          <h2>Phase / Bifurcation Plots</h2>
+          <button class="btn-add" data-add="ti-plot" title="Add plot">+</button>
+        </div>
+        <div class="panel-body" id="ti-plots-list"></div>
+      </div>
+
+      <!-- Fixed Points Panel -->
+      <div class="panel" data-panel="analysis">
+        <div class="panel-header" data-toggle="analysis">
+          <span class="panel-arrow">&#9660;</span>
+          <h2>Analysis</h2>
+        </div>
+        <div class="panel-body" id="analysis-body">
+          <button id="btn-find-fixed" class="btn-secondary">Find Fixed Points</button>
+          <button id="btn-jacobian" class="btn-secondary">Compute Jacobian</button>
+          <div id="analysis-results"></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main id="main-content">
+      <!-- Animation Controls -->
+      <div id="anim-controls">
+        <button id="btn-rewind" class="btn-icon" title="Rewind">&#x23EE;</button>
+        <button id="btn-play" class="btn-icon" title="Play/Pause">&#x25B6;</button>
+        <button id="btn-step-back" class="btn-icon" title="Step back">&larr;</button>
+        <button id="btn-step-fwd" class="btn-icon" title="Step forward">&rarr;</button>
+        <input type="range" id="time-slider" min="0" max="1000" value="0">
+        <span id="time-display">t = 0.000</span>
+        <label>Speed: <input type="range" id="speed-slider" min="1" max="200" value="50"></label>
+      </div>
+
+      <!-- Plot Tabs -->
+      <div id="plot-tabs">
+        <div class="tab-bar">
+          <button class="tab active" data-tab="main">Main</button>
+        </div>
+        <div class="tab-content active" data-tab-content="main">
+          <div id="plot-grid" class="plot-grid"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Plot Creation Modal -->
+  <div id="modal-overlay" class="modal-overlay hidden">
+    <div class="modal" id="plot-modal">
+      <h3 id="modal-title">Create Plot</h3>
+      <div id="modal-body"></div>
+      <div class="modal-footer">
+        <button id="modal-cancel" class="btn-secondary">Cancel</button>
+        <button id="modal-ok" class="btn-primary">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/solver.js"></script>
+  <script src="js/parser.js"></script>
+  <script src="js/plots.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
